@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import base64
 import hashlib
+import hmac
 import logging
 import mimetypes
 import os
@@ -28,7 +29,20 @@ load_dotenv(ROOT / ".env")
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:5432/bulapesa")
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 JWT_SECRET = os.environ.get("JWT_SECRET", "")
+DEMO_MODE = os.environ.get("DEMO_MODE", "").lower() in ("1", "true", "yes")
+TEST_ADMIN_EMAIL = os.environ.get("TEST_ADMIN_EMAIL", "").strip().lower()
+TEST_ADMIN_PASSWORD = os.environ.get("TEST_ADMIN_PASSWORD", "")
+TEST_ADMIN_NAME = os.environ.get("TEST_ADMIN_NAME", "Test Pharmacist")
 password_hasher = PasswordHasher()
+
+
+def demo_bootstrap():
+    return {
+        "products": [], "customers": [], "sales": [], "appointments": [],
+        "settings": {"business_name": "BULAPESA MEDICAL CENTRE LTD.", "tagline": "YOUR HEALTH IS OUR INSPIRATION.", "phone": "", "address": "", "cashier_name": TEST_ADMIN_NAME, "demo_mode": "true"},
+        "metrics": {"total_sales_count": 0, "total_revenue": 0, "sales_count": 0, "revenue": 0, "low_stock": 0, "products_count": 0},
+        "account": {"id": "demo-admin", "email": TEST_ADMIN_EMAIL, "full_name": TEST_ADMIN_NAME, "profile_picture": "", "theme": "light"}
+    }
 
 
 def connect():
@@ -307,6 +321,13 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/") and not self.is_authenticated():
             self.send_json({"error": "Sign in to access the clinic workspace."}, 401)
             return
+        if DEMO_MODE and path.startswith("/api/"):
+            if path == "/api/bootstrap":
+                self.send_json(demo_bootstrap()); return
+            if path == "/api/appointments":
+                self.send_json([]); return
+            self.send_json({"error": "This testing preview is read-only and has no database connected."}, 403)
+            return
         if not path.startswith("/api/"):
             if path in ("/", "/index.html"):
                 index = ROOT / "dist" / "index.html"
@@ -367,6 +388,23 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             data = self.body()
+            if DEMO_MODE:
+                if path == "/api/auth/register":
+                    self.send_json({"error": "Account registration is disabled for this testing preview."}, 403); return
+                if path == "/api/auth/login":
+                    if not TEST_ADMIN_EMAIL or not TEST_ADMIN_PASSWORD:
+                        self.send_json({"error": "The test login has not been configured."}, 503); return
+                    email = str(data.get("email", "")).strip().lower()
+                    password = str(data.get("password", ""))
+                    valid = hmac.compare_digest(email, TEST_ADMIN_EMAIL) and hmac.compare_digest(password, TEST_ADMIN_PASSWORD)
+                    if not valid:
+                        self.send_json({"error": "Email or password is incorrect."}, 401); return
+                    user = {"id": "demo-admin", "email": TEST_ADMIN_EMAIL}
+                    self.send_json({"ok": True, "token": make_session(user), "user": {"email": TEST_ADMIN_EMAIL, "full_name": TEST_ADMIN_NAME}}); return
+                if path.startswith("/api/"):
+                    if not self.is_authenticated():
+                        self.send_json({"error": "Sign in to access the clinic workspace."}, 401); return
+                    self.send_json({"error": "This testing preview is read-only and has no database connected."}, 403); return
             if path == "/api/auth/register":
                 name = str(data.get("full_name", "")).strip()
                 email = normalize_email(data.get("email", ""))
@@ -575,6 +613,8 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/") and not self.is_authenticated():
             self.send_json({"error": "Sign in to access the clinic workspace."}, 401)
             return
+        if DEMO_MODE:
+            self.send_json({"error": "This testing preview is read-only and has no database connected."}, 403); return
         match = re.fullmatch(r"/api/sales/(\d+)/confirm-payment", path)
         if not match:
             self.send_json({"error":"Not found"},404); return

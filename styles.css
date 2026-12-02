@@ -87,3 +87,4 @@
 .topbar .avatar.small{overflow:hidden}.topbar .avatar.small img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .workspace-connect-error{z-index:20000}.workspace-connect-error .workspace-connect-card p{max-width:420px}.workspace-retry{margin-top:22px;min-width:140px;padding:12px 22px;border:0;border-radius:10px;background:#102f78;color:#fff;font-weight:700;box-shadow:0 8px 20px #102f7828;transition:transform .18s ease,background .18s ease}.workspace-retry:hover{background:#193f91;transform:translateY(-1px)}.workspace-retry:disabled{opacity:.75;cursor:wait}
 .workspace-connect-card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}.workspace-connect-logo{box-shadow:none!important}
+.demo-login-note{margin:-7px 0 20px;padding:10px 13px;border-radius:8px;background:#eef3fc;color:#304872;font-size:12px;text-align:center}.topbar-demo-badge{font-size:11px}

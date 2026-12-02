@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
+const DEMO_ADMIN_EMAIL = import.meta.env.VITE_DEMO_ADMIN_EMAIL || '';
 
 function hasValidGoogleToken() {
   const token = localStorage.getItem('bulapesa_google_token');
@@ -46,8 +48,8 @@ function LoginPage({ onLogin, onAuthenticated, initialNotice = '' }) {
   const [messageType, setMessageType] = useState('error');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState(new URLSearchParams(location.search).has('reset') ? 'reset' : 'login');
-  const [email, setEmail] = useState('');
+  const [mode, setMode] = useState(DEMO_MODE ? 'login' : new URLSearchParams(location.search).has('reset') ? 'reset' : 'login');
+  const [email, setEmail] = useState(DEMO_MODE ? DEMO_ADMIN_EMAIL : '');
 
   useEffect(() => {
     if (!message || (!navigator.onLine && message.includes('network connection is unavailable'))) return undefined;
@@ -77,7 +79,7 @@ function LoginPage({ onLogin, onAuthenticated, initialNotice = '' }) {
   }, []);
 
   useEffect(() => {
-    if (mode !== 'login' || !CLIENT_ID || !buttonRef.current) return undefined;
+    if (DEMO_MODE || mode !== 'login' || !CLIENT_ID || !buttonRef.current) return undefined;
     let cancelled = false;
     const renderGoogle = () => {
       if (cancelled || !window.google?.accounts?.id || !buttonRef.current) return;
@@ -148,7 +150,7 @@ function LoginPage({ onLogin, onAuthenticated, initialNotice = '' }) {
       </div>
       <div className="login-decoration login-decoration-one"/><div className="login-decoration login-decoration-two"/>
     </section>
-    <section className="login-panel"><div className="login-card"><div className="login-mobile-brand"><img src="/images/BulapesaLogo.jpeg" alt="Bulapesa Medical Centre"/></div><h2>{title}</h2><p className="login-subtitle">{mode === 'login' ? 'Enter your email and password to continue.' : mode === 'register' ? 'Set up your workspace account.' : mode === 'forgot' ? 'Enter your email and we will send a reset link if an account exists.' : 'Enter and confirm your new password.'}</p>
+    <section className="login-panel"><div className="login-card"><div className="login-mobile-brand"><img src="/images/BulapesaLogo.jpeg" alt="Bulapesa Medical Centre"/></div><h2>{title}</h2><p className="login-subtitle">{DEMO_MODE ? 'Sign in to preview the Bulapesa workspace.' : mode === 'login' ? 'Enter your email and password to continue.' : mode === 'register' ? 'Set up your workspace account.' : mode === 'forgot' ? 'Enter your email and we will send a reset link if an account exists.' : 'Enter and confirm your new password.'}</p>{DEMO_MODE && <div className="demo-login-note">Testing preview · read-only · changes are not saved.</div>}
       <form className="auth-form" onSubmit={submit}>
         {mode === 'register' && <label>Full name<input name="full_name" type="text" placeholder="Enter your full name" autoComplete="name" required minLength="2" maxLength="120"/></label>}
         {(mode !== 'reset') && <label>Email address<input name="email" type="email" placeholder="you@example.com" value={email} autoComplete="email" autoCapitalize="none" spellCheck="false" onChange={event => setEmail(event.target.value.toLowerCase())} required/></label>}
@@ -157,10 +159,10 @@ function LoginPage({ onLogin, onAuthenticated, initialNotice = '' }) {
         {(mode === 'register' || mode === 'reset') && <PasswordField name="confirm_password" label="Confirm password" placeholder="Re-enter your password" autoComplete="new-password" minLength="10"/>}
         <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : ({ login: 'Sign in', register: 'Create account', forgot: 'Send reset link', reset: 'Update password' }[mode])}</button>
       </form>
-      {mode === 'login' && <><div className="login-divider"><span>OR</span></div>{CLIENT_ID ? <div className={`google-login ${busy?'is-busy':''}`} ref={buttonRef}/> : <button className="google-login-fallback" onClick={()=>{setMessageType('error');setMessage('Google sign-in is currently unavailable. Please use email and password.');}}><GoogleMark/><span>Continue with Google</span></button>}</>}
+      {mode === 'login' && !DEMO_MODE && <><div className="login-divider"><span>OR</span></div>{CLIENT_ID ? <div className={`google-login ${busy?'is-busy':''}`} ref={buttonRef}/> : <button className="google-login-fallback" onClick={()=>{setMessageType('error');setMessage('Google sign-in is currently unavailable. Please use email and password.');}}><GoogleMark/><span>Continue with Google</span></button>}</>}
       {busy && mode === 'login' && <div className="login-busy"><i/> Signing in…</div>}
       {notice && <div className="auth-notice" role="status">{notice}</div>}
-      <div className="auth-links">{mode === 'login' && <><button onClick={()=>{setMode('forgot');setMessage('');setNotice('');}}>Forgot password?</button><span>New here? <button onClick={()=>{setMode('register');setMessage('');setNotice('');}}>Create an account</button></span></>}{mode !== 'login' && <button onClick={()=>{setMode('login');setMessage('');setNotice('');}}>Back to sign in</button>}</div>
+      {!DEMO_MODE && <div className="auth-links">{mode === 'login' && <><button onClick={()=>{setMode('forgot');setMessage('');setNotice('');}}>Forgot password?</button><span>New here? <button onClick={()=>{setMode('register');setMessage('');setNotice('');}}>Create an account</button></span></>}{mode !== 'login' && <button onClick={()=>{setMode('login');setMessage('');setNotice('');}}>Back to sign in</button>}</div>}
       {message && <div className={`login-toast ${messageType === 'success' ? 'is-success' : ''}`} role={messageType === 'success' ? 'status' : 'alert'}>{message}</div>}
     </div><footer className="login-panel-footer">© {new Date().getFullYear()} Bulapesa Medical Centre Ltd.</footer></section>
   </main>;
@@ -191,7 +193,7 @@ function Workspace({ onSignOut, username }) {
       </nav>
       <div className="sidebar-bottom"><div className="signed-in"><div className="avatar">⚙</div><div><button className="settings-name" type="button" data-page="settings" title="Settings">Settings</button><small>Pharmacy workspace</small></div></div><button className="nav-link sidebar-logout" type="button" onClick={()=>setConfirmLogout(true)} title="Log out" aria-label="Log out"><span>↪</span><span className="nav-label">Log out</span></button></div>
     </aside>
-    <main className="main-area"><header className="topbar"><button className="mobile-menu" id="mobile-menu" aria-label="Toggle navigation">☰</button><div className="crumb"><span>BULAPESA</span><b>/</b><strong id="page-label">Overview</strong></div><div className="topbar-right"><span className="live-dot"/><span>Local workspace</span><div className="avatar small">{(username || 'U').charAt(0).toUpperCase()}</div></div></header><section className="page" id="page-content" aria-live="polite"><div className="loading">Loading workspace…</div></section></main>
+    <main className="main-area"><header className="topbar"><button className="mobile-menu" id="mobile-menu" aria-label="Toggle navigation">☰</button><div className="crumb"><span>BULAPESA</span><b>/</b><strong id="page-label">Overview</strong></div><div className="topbar-right"><span className="live-dot"/><span>{DEMO_MODE ? 'Test preview · read-only' : 'Local workspace'}</span><div className="avatar small">{(username || 'U').charAt(0).toUpperCase()}</div></div></header><section className="page" id="page-content" aria-live="polite"><div className="loading">Loading workspace…</div></section></main>
     <div id="overlay-root"/><div className="toast" id="toast" role="status"/>
     {confirmLogout && <div className="logout-confirm-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setConfirmLogout(false);}}><section className="logout-confirm" role="alertdialog" aria-modal="true" aria-labelledby="logout-title" aria-describedby="logout-description"><span className="logout-confirm-icon" aria-hidden="true">↪</span><h2 id="logout-title">Log out of Bulapesa?</h2><p id="logout-description">Are you sure you want to log out, <strong>{username}</strong>? You can cancel to stay in your workspace.</p><div className="logout-confirm-actions"><button type="button" className="logout-cancel" onClick={()=>setConfirmLogout(false)}>Cancel</button><button type="button" className="logout-accept" onClick={onSignOut}>Log out</button></div></section></div>}
   </div>;
