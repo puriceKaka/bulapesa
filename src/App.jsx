@@ -113,6 +113,8 @@ function LoginPage({ onLogin, onAuthenticated, initialNotice = '' }) {
     const form = new FormData(event.currentTarget);
     const payload = Object.fromEntries(form.entries());
     try {
+      if (DEMO_MODE && mode === 'register') throw new Error('Account creation is disabled in this read-only test preview. Use the test account to sign in.');
+      if (DEMO_MODE && mode === 'forgot') throw new Error('Password recovery is unavailable for the temporary test account.');
       if ((mode === 'register' || mode === 'reset') && payload.password !== payload.confirm_password) throw new Error('The passwords do not match.');
       const route = { login: '/api/auth/login', register: '/api/auth/register', forgot: '/api/auth/forgot-password', reset: '/api/auth/reset-password' }[mode];
       if (mode === 'reset') payload.token = new URLSearchParams(location.search).get('reset') || '';
@@ -150,7 +152,7 @@ function LoginPage({ onLogin, onAuthenticated, initialNotice = '' }) {
       </div>
       <div className="login-decoration login-decoration-one"/><div className="login-decoration login-decoration-two"/>
     </section>
-    <section className="login-panel"><div className="login-card"><div className="login-mobile-brand"><img src="/images/BulapesaLogo.jpeg" alt="Bulapesa Medical Centre"/></div><h2>{title}</h2><p className="login-subtitle">{DEMO_MODE ? 'Sign in to preview the Bulapesa workspace.' : mode === 'login' ? 'Enter your email and password to continue.' : mode === 'register' ? 'Set up your workspace account.' : mode === 'forgot' ? 'Enter your email and we will send a reset link if an account exists.' : 'Enter and confirm your new password.'}</p>{DEMO_MODE && <div className="demo-login-note">Testing preview · read-only · changes are not saved.</div>}
+    <section className="login-panel"><div className="login-card"><div className="login-mobile-brand"><img src="/images/BulapesaLogo.jpeg" alt="Bulapesa Medical Centre"/></div><h2>{title}</h2><p className="login-subtitle">{mode === 'login' && DEMO_MODE ? 'Sign in to preview the Bulapesa workspace.' : mode === 'login' ? 'Enter your email and password to continue.' : mode === 'register' ? 'Set up your workspace account.' : mode === 'forgot' ? 'Enter your email and we will send a reset link if an account exists.' : 'Enter and confirm your new password.'}</p>{DEMO_MODE && <div className="demo-login-note">Testing preview · read-only · changes are not saved.</div>}
       <form className="auth-form" onSubmit={submit}>
         {mode === 'register' && <label>Full name<input name="full_name" type="text" placeholder="Enter your full name" autoComplete="name" required minLength="2" maxLength="120"/></label>}
         {(mode !== 'reset') && <label>Email address<input name="email" type="email" placeholder="you@example.com" value={email} autoComplete="email" autoCapitalize="none" spellCheck="false" onChange={event => setEmail(event.target.value.toLowerCase())} required/></label>}
@@ -159,10 +161,10 @@ function LoginPage({ onLogin, onAuthenticated, initialNotice = '' }) {
         {(mode === 'register' || mode === 'reset') && <PasswordField name="confirm_password" label="Confirm password" placeholder="Re-enter your password" autoComplete="new-password" minLength="10"/>}
         <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : ({ login: 'Sign in', register: 'Create account', forgot: 'Send reset link', reset: 'Update password' }[mode])}</button>
       </form>
-      {mode === 'login' && !DEMO_MODE && <><div className="login-divider"><span>OR</span></div>{CLIENT_ID ? <div className={`google-login ${busy?'is-busy':''}`} ref={buttonRef}/> : <button className="google-login-fallback" onClick={()=>{setMessageType('error');setMessage('Google sign-in is currently unavailable. Please use email and password.');}}><GoogleMark/><span>Continue with Google</span></button>}</>}
+      {mode === 'login' && <><div className="login-divider"><span>OR</span></div>{CLIENT_ID && !DEMO_MODE ? <div className={`google-login ${busy?'is-busy':''}`} ref={buttonRef}/> : <button className="google-login-fallback" onClick={()=>{setMessageType('error');setMessage(DEMO_MODE ? 'Google sign-in is not enabled for this test preview. Please use the test account.' : 'Google sign-in is currently unavailable. Please use email and password.');}}><GoogleMark/><span>Continue with Google</span></button>}</>}
       {busy && mode === 'login' && <div className="login-busy"><i/> Signing in…</div>}
       {notice && <div className="auth-notice" role="status">{notice}</div>}
-      {!DEMO_MODE && <div className="auth-links">{mode === 'login' && <><button onClick={()=>{setMode('forgot');setMessage('');setNotice('');}}>Forgot password?</button><span>New here? <button onClick={()=>{setMode('register');setMessage('');setNotice('');}}>Create an account</button></span></>}{mode !== 'login' && <button onClick={()=>{setMode('login');setMessage('');setNotice('');}}>Back to sign in</button>}</div>}
+      <div className="auth-links">{mode === 'login' && <><button type="button" onClick={()=>{setMode('forgot');setMessage('');setNotice('');}}>Forgot password?</button><span>New here? <button type="button" onClick={()=>{setMode('register');setMessage('');setNotice('');}}>Create an account</button></span></>}{mode !== 'login' && <button type="button" onClick={()=>{setMode('login');setMessage('');setNotice('');}}>Back to sign in</button>}</div>
       {message && <div className={`login-toast ${messageType === 'success' ? 'is-success' : ''}`} role={messageType === 'success' ? 'status' : 'alert'}>{message}</div>}
     </div><footer className="login-panel-footer">© {new Date().getFullYear()} Bulapesa Medical Centre Ltd.</footer></section>
   </main>;
