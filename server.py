@@ -317,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.session_claims() is not None
 
     def do_GET(self):
-        path = urlparse(self.path).path
+        path = urlparse(self.path).path.removesuffix(".py")
         if path.startswith("/api/") and not self.is_authenticated():
             self.send_json({"error": "Sign in to access the clinic workspace."}, 401)
             return
@@ -385,7 +385,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Type", "application/pdf"); self.send_header("Content-Disposition", "attachment; filename=bulapesa-receipt.pdf"); self.send_header("Content-Length", str(len(pdf))); self.end_headers(); self.wfile.write(pdf)
 
     def do_POST(self):
-        path = urlparse(self.path).path
+        path = urlparse(self.path).path.removesuffix(".py")
         try:
             data = self.body()
             if DEMO_MODE:
@@ -609,7 +609,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": "The request could not be completed. Please try again."}, 500)
 
     def do_PATCH(self):
-        path = urlparse(self.path).path
+        path = urlparse(self.path).path.removesuffix(".py")
         if path.startswith("/api/") and not self.is_authenticated():
             self.send_json({"error": "Sign in to access the clinic workspace."}, 401)
             return
